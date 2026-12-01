@@ -21,38 +21,43 @@ For each of the 5 questions, provide:
 
 Keep formatting clean, practical, and easy to read without robotic buzzwords.`;
 
-  const url = apiKey.startsWith('AQ.')
-    ? `https://googleapis.com{encodeURIComponent(apiKey)}`
-    : `https://googleapis.com{encodeURIComponent(apiKey)}`;
+  const endpoints = [
+    `https://googleapis.com{encodeURIComponent(apiKey)}`,
+    `https://googleapis.com{encodeURIComponent(apiKey)}`
+  ];
 
-  try {
-    const response = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{ role: 'user', parts: [{ text: prompt }] }]
-      })
-    });
+  let lastError = 'Unknown error';
 
-    const rawText = await response.text();
-    let data;
+  for (const url of endpoints) {
     try {
-      data = JSON.parse(rawText);
-    } catch {
-      return res.status(500).json({
-        error: `Google returned non-JSON (${response.status}): ${rawText.slice(0, 120)}...`
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ role: 'user', parts: [{ text: prompt }] }]
+        })
       });
-    }
 
-    if (!response.ok) {
-      return res.status(500).json({
-        error: `Google API Error (${response.status}): ${data.error?.message || JSON.stringify(data)}`
-      });
-    }
+      const rawText = await response.text();
+      let data;
+      try {
+        data = JSON.parse(rawText);
+      } catch {
+        lastError = `Non-JSON response (${response.status}) from ${new URL(url).hostname}`;
+        continue;
+      }
 
-    const text = data.candidates?.[0]?.content?.parts?.[0]?.text || 'No response generated.';
-    return res.status(200).json({ result: text });
-  } catch (error) {
-    return res.status(500).json({ error: `Connection Error: ${error.message}` });
+      if (!response.ok) {
+        lastError = `API Error (${response.status}): ${data.error?.message || JSON.stringify(data)}`;
+        continue;
+      }
+
+      const text = data.candidates?.[0]?.content?.parts?.[0]?.text || 'No response generated.';
+      return res.status(200).json({ result: text });
+    } catch (err) {
+      lastError = `${err.message}${err.cause ? ' (' + err.cause.message + ')' : ''}`;
+    }
   }
+
+  return res.status(500).json({ error: `Failed on all endpoints: ${lastError}` });
 }
