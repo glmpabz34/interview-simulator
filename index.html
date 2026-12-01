@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Interview Question & Answer Simulator</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: #f4f6f9; color: #1f2937; margin: 0; padding: 20px; }
+    .container { max-width: 720px; margin: 40px auto; background: #fff; padding: 32px; border-radius: 12px; box-shadow: 0 4px 16px rgba(0,0,0,0.06); }
+    h1 { margin-top: 0; font-size: 1.75rem; color: #111827; }
+    p.subtitle { color: #6b7280; margin-bottom: 24px; }
+    label { display: block; font-weight: 600; margin-bottom: 6px; margin-top: 16px; }
+    input, select, textarea { width: 100%; padding: 12px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 1rem; }
+    button { margin-top: 24px; width: 100%; padding: 14px; background: #2563eb; color: #fff; border: none; border-radius: 8px; font-size: 1rem; font-weight: 600; cursor: pointer; }
+    button:hover { background: #1d4ed8; }
+    button:disabled { background: #93c5fd; cursor: not-allowed; }
+    #output { margin-top: 28px; padding: 20px; background: #f9fafb; border-left: 4px solid #2563eb; border-radius: 8px; white-space: pre-wrap; line-height: 1.6; display: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>AI Interview Question & Answer Simulator</h1>
+    <p class="subtitle">Enter your target role and get the top 5 toughest interview questions plus winning answer frameworks.</p>
+
+    <label for="role">Target Job Title *</label>
+    <input type="text" id="role" placeholder="e.g., Customer Support Specialist, QA Analyst, Virtual Assistant" required />
+
+    <label for="level">Experience Level</label>
+    <select id="level">
+      <option value="Entry-Level">Entry-Level / Beginner</option>
+      <option value="Mid-Level" selected>Mid-Level (2–5 years)</option>
+      <option value="Senior">Senior / Lead</option>
+    </select>
+
+    <label for="details">Extra Details or Job Description (Optional)</label>
+    <textarea id="details" rows="3" placeholder="Paste key skills or tools mentioned in the job post..."></textarea>
+
+    <button id="generateBtn" onclick="generateQuestions()">Generate Interview Prep</button>
+
+    <div id="output"></div>
+  </div>
+
+  <script>
+    async function generateQuestions() {
+      const role = document.getElementById('role').value.trim();
+      const level = document.getElementById('level').value;
+      const details = document.getElementById('details').value.trim();
+      const btn = document.getElementById('generateBtn');
+      const output = document.getElementById('output');
+
+      if (!role) {
+        alert('Please enter a Target Job Title first!');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Generating questions...';
+      output.style.display = 'none';
+
+      try {
+        const response = await fetch('/api/generate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ role, level, details })
+        });
+
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Something went wrong');
+
+        output.textContent = data.result;
+        output.style.display = 'block';
+      } catch (err) {
+        output.textContent = 'Error: ' + err.message;
+        output.style.display = 'block';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Generate Interview Prep';
+      }
+    }
+  </script>
+</body>
+</html>
