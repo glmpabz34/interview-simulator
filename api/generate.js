@@ -38,6 +38,7 @@ export default async function handler(req, res) {
 
     const url =
       'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
+    console.log('GEMINI ENDPOINT CHECK:', url);
 
     const response = await fetch(url, {
       method: 'POST',
