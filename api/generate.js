@@ -21,26 +21,32 @@ For each of the 5 questions, provide:
 
 Keep formatting clean, practical, and easy to read without robotic buzzwords.`;
 
-  try {
-    const response = await fetch(
-      'https://googleapis.com',
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-goog-api-key': apiKey
-        },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }]
-        })
-      }
-    );
+  const url = apiKey.startsWith('AQ.')
+    ? `https://googleapis.com{encodeURIComponent(apiKey)}`
+    : `https://googleapis.com{encodeURIComponent(apiKey)}`;
 
-    const data = await response.json();
+  try {
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ role: 'user', parts: [{ text: prompt }] }]
+      })
+    });
+
+    const rawText = await response.text();
+    let data;
+    try {
+      data = JSON.parse(rawText);
+    } catch {
+      return res.status(500).json({
+        error: `Google returned non-JSON (${response.status}): ${rawText.slice(0, 120)}...`
+      });
+    }
 
     if (!response.ok) {
       return res.status(500).json({
-        error: `Google API Error (${response.status}): ${data.error?.message || 'Check your API key in Vercel'}`
+        error: `Google API Error (${response.status}): ${data.error?.message || JSON.stringify(data)}`
       });
     }
 
