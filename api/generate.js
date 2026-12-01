@@ -4,10 +4,10 @@ export default async function handler(req, res) {
   }
 
   const { role, level, details } = req.body;
-  const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = (process.env.GEMINI_API_KEY || '').trim();
 
   if (!apiKey) {
-    return res.status(500).json({ error: 'API key is not configured on the server.' });
+    return res.status(500).json({ error: 'GEMINI_API_KEY is missing in Vercel settings.' });
   }
 
   const prompt = `You are an expert hiring manager and career coach. 
@@ -23,10 +23,13 @@ Keep formatting clean, practical, and easy to read without robotic buzzwords.`;
 
   try {
     const response = await fetch(
-      `https://googleapis.com{apiKey}`,
+      'https://googleapis.com',
       {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': apiKey
+        },
         body: JSON.stringify({
           contents: [{ parts: [{ text: prompt }] }]
         })
@@ -36,12 +39,14 @@ Keep formatting clean, practical, and easy to read without robotic buzzwords.`;
     const data = await response.json();
 
     if (!response.ok) {
-      return res.status(500).json({ error: data.error?.message || 'Gemini API error' });
+      return res.status(500).json({
+        error: `Google API Error (${response.status}): ${data.error?.message || 'Check your API key in Vercel'}`
+      });
     }
 
     const text = data.candidates?.[0]?.content?.parts?.[0]?.text || 'No response generated.';
     return res.status(200).json({ result: text });
   } catch (error) {
-    return res.status(500).json({ error: 'Failed to connect to AI service.' });
+    return res.status(500).json({ error: `Connection Error: ${error.message}` });
   }
 }
